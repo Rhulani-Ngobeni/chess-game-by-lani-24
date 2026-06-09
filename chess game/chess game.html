@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #1c1b22;
+    font-family: Georgia, 'Times New Roman', serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  #app {
+    background: #27262e;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+    width: 100%;
+    max-width: 760px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #3a3843;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+  }
+  .logo { font-size: 22px; font-weight: bold; color: #f0d9b5; letter-spacing: 0.05em; }
+  #new-game-btn {
+    background: transparent;
+    border: 1px solid #5a5770;
+    color: #c8b89a;
+    padding: 6px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+  }
+  #new-game-btn:hover { background: #3a3843; }
+  .main { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .turn-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    min-height: 28px;
+  }
+  .turn-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 2px solid #888;
+    flex-shrink: 0;
+  }
+  .turn-text { color: #c8b89a; font-size: 14px; letter-spacing: 0.03em; }
+  .status-badge {
+    background: #c0392b;
+    color: #fff;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-family: sans-serif;
+  }
+  .board-wrap { display: flex; align-items: stretch; }
+  .rank-labels {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding-right: 6px;
+    padding-bottom: 22px;
+  }
+  .rank-label {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5a5770;
+    font-size: 11px;
+    width: 14px;
+    font-family: sans-serif;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(8, 64px);
+    grid-template-rows: repeat(8, 64px);
+    border: 3px solid #3a3843;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .square {
+    width: 64px; height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+  }
+  .square.light { background: #f0d9b5; }
+  .square.dark  { background: #b58863; }
+  .square.selected { background: #f6f669 !important; }
+  .square.last-move-light { background: #cdd16f !important; }
+  .square.last-move-dark  { background: #aaa23a !important; }
+  .piece {
+    font-size: 40px;
+    line-height: 1;
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .piece.white {
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85), 0 0 1px rgba(0,0,0,0.9);
+  }
+  .piece.black {
+    color: #1a1a1a;
+    text-shadow: 0 1px 2px rgba(255,255,255,0.25);
+  }
+  .move-dot {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.22);
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .move-ring {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    border: 4px solid rgba(0,0,0,0.22);
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .file-labels { display: flex; padding-top: 4px; }
+  .file-label {
+    width: 64px;
+    text-align: center;
+    color: #5a5770;
+    font-size: 11px;
+    font-family: sans-serif;
+  }
+  .sidebar { flex: 1; min-width: 150px; }
+  .side-title {
+    color: #7a7490;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    margin-top: 16px;
+    font-family: sans-serif;
+  }
+  .side-title:first-child { margin-top: 0; }
+  .history-box {
+    background: #1c1b22;
+    border-radius: 8px;
+    padding: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    font-family: monospace;
+  }
+  .history-empty { color: #5a5770; font-size: 12px; padding: 8px; text-align: center; }
+  .history-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr;
+    gap: 4px;
+    padding: 3px 4px;
+    border-radius: 4px;
+  }
+  .history-row:hover { background: #27262e; }
+  .h-num  { color: #5a5770; font-size: 12px; }
+  .h-move { color: #c8b89a; font-size: 12px; }
+  .piece-count { background: #1c1b22; border-radius: 8px; padding: 10px; }
+  .pc-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .pc-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #5a5770; flex-shrink: 0; }
+  .pc-label { color: #7a7490; font-size: 12px; font-family: sans-serif; }
+  .pc-num { color: #f0d9b5; font-size: 14px; font-family: monospace; font-weight: bold; }
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  #overlay.show { display: flex; }
+  .overlay-card {
+    background: #27262e;
+    border: 1px solid #3a3843;
+    border-radius: 16px;
+    padding: 40px 48px;
+    text-align: center;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.8);
+  }
+  .overlay-icon { font-size: 48px; margin-bottom: 16px; }
+  .overlay-msg { color: #f0d9b5; font-size: 20px; margin-bottom: 24px; font-weight: bold; }
+  .overlay-btn {
+    background: #f0d9b5;
+    color: #1c1b22;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+  }
+  .overlay-btn:hover { background: #e8d0a0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">♟ Chess</div>
+    <button id="new-game-btn">New Game</button>
+  </header>
+  <div class="main">
+    <div class="board-area">
+      <div class="turn-row">
+        <span class="turn-dot" id="turn-dot"></span>
+        <span class="turn-text" id="turn-text">White's turn</span>
+        <span class="status-badge" id="status-badge" style="display:none"></span>
+      </div>
+      <div class="board-wrap">
+        <div class="rank-labels" id="rank-labels"></div>
+        <div>
+          <div id="board"></div>
+          <div class="file-labels">
+            <div class="file-label">a</div><div class="file-label">b</div>
+            <div class="file-label">c</div><div class="file-label">d</div>
+            <div class="file-label">e</div><div class="file-label">f</div>
+            <div class="file-label">g</div><div class="file-label">h</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar">
+      <div class="side-title">Move History</div>
+      <div class="history-box" id="history-box">
+        <div class="history-empty" id="history-empty">No moves yet</div>
+      </div>
+      <div class="side-title">Pieces on Board</div>
+      <div class="piece-count">
+        <div class="pc-row">
+          <span class="pc-dot" style="background:#f0d9b5"></span>
+          <span class="pc-label">White:</span>
+          <span class="pc-num" id="white-count">16</span>
+        </div>
+        <div class="pc-row">
+          <span class="pc-dot" style="background:#1a1a1a"></span>
+          <span class="pc-label">Black:</span>
+          <span class="pc-num" id="black-count">16</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="overlay-card">
+    <div class="overlay-icon">🏁</div>
+    <div class="overlay-msg" id="overlay-msg"></div>
+    <button class="overlay-btn" id="overlay-btn">Play Again</button>
+  </div>
+</div>
+
+<script>
+const GLYPHS = {
+  wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',
+  bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'
+};
+
+const INIT = [
+  ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+  ['bP','bP','bP','bP','bP','bP','bP','bP'],
+  [null,null,null,null,null,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  [null,null,null,null,null,null,null,null],
+  ['wP','wP','wP','wP','wP','wP','wP','wP'],
+  ['wR','wN','wB','wQ','wK','wB','wN','wR'],
+];
+
+const pc = p => p ? p[0] : null;
+const pt = p => p ? p[1] : null;
+const inB = (r,c) => r>=0&&r<8&&c>=0&&c<8;
+const clone = b => b.map(r=>[...r]);
+
+function rawMoves(board, row, col, ep, castling) {
+  const piece = board[row][col];
+  if (!piece) return [];
+  const c = pc(piece), t = pt(piece);
+  const moves = [];
+
+  const slide = dirs => {
+    for (const [dr,dc] of dirs) {
+      let r=row+dr, cl=col+dc;
+      while (inB(r,cl)) {
+        if (board[r][cl]) { if (pc(board[r][cl])!==c) moves.push([r,cl]); break; }
+        moves.push([r,cl]);
+        r+=dr; cl+=dc;
+      }
+    }
+  };
+
+  if (t==='P') {
+    const d=c==='w'?-1:1, start=c==='w'?6:1;
+    if (inB(row+d,col) && !board[row+d][col]) {
+      moves.push([row+d,col]);
+      if (row===start && !board[row+2*d][col]) moves.push([row+2*d,col]);
+    }
+    for (const dc of [-1,1]) {
+      if (inB(row+d,col+dc) && board[row+d][col+dc] && pc(board[row+d][col+dc])!==c)
+        moves.push([row+d,col+dc]);
+      if (ep && ep[0]===row+d && ep[1]===col+dc) moves.push([row+d,col+dc]);
+    }
+  }
+  if (t==='N') {
+    for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+      const r=row+dr,cl=col+dc;
+      if (inB(r,cl) && pc(board[r][cl])!==c) moves.push([r,cl]);
+    }
+  }
+  if (t==='B') slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+  if (t==='R') slide([[-1,0],[1,0],[0,-1],[0,1]]);
+  if (t==='Q') slide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+  if (t==='K') {
+    for (const [dr,dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) {
+      const r=row+dr,cl=col+dc;
+      if (inB(r,cl) && pc(board[r][cl])!==c) moves.push([r,cl]);
+    }
+    const br=c==='w'?7:0;
+    if (row===br && col===4) {
+      if (castling[c].K && !board[br][5] && !board[br][6]) moves.push([br,6]);
+      if (castling[c].Q && !board[br][3] && !board[br][2] && !board[br][1]) moves.push([br,2]);
+    }
+  }
+  return moves;
+}
+
+function inCheck(board, kingColor) {
+  let kr=-1,kc=-1;
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++)
+    if (board[r][c]===kingColor+'K') { kr=r;kc=c; }
+  const opp=kingColor==='w'?'b':'w';
+  const nc={w:{K:false,Q:false},b:{K:false,Q:false}};
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (pc(board[r][c])!==opp) continue;
+    if (rawMoves(board,r,c,null,nc).some(([mr,mc])=>mr===kr&&mc===kc)) return true;
+  }
+  return false;
+}
+
+function doMove(board, from, to, ep) {
+  const nb=clone(board);
+  const piece=nb[from[0]][from[1]];
+  const c=pc(piece),t=pt(piece);
+  const [tr,tc]=to;
+  if (t==='P' && ep && tr===ep[0] && tc===ep[1]) nb[from[0]][tc]=null;
+  nb[tr][tc]=piece;
+  nb[from[0]][from[1]]=null;
+  if (t==='K') {
+    const br=c==='w'?7:0;
+    if (from[1]===4&&tc===6){nb[br][5]=nb[br][7];nb[br][7]=null;}
+    if (from[1]===4&&tc===2){nb[br][3]=nb[br][0];nb[br][0]=null;}
+  }
+  if (t==='P'&&(tr===0||tr===7)) nb[tr][tc]=c+'Q';
+  return nb;
+}
+
+function legalMoves(board, row, col, ep, castling) {
+  const piece=board[row][col];
+  if (!piece) return [];
+  const c=pc(piece);
+  return rawMoves(board,row,col,ep,castling).filter(([tr,tc])=>
+    !inCheck(doMove(board,[row,col],[tr,tc],ep),c)
+  );
+}
+
+function allLegal(board, forColor, ep, castling) {
+  const moves=[];
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (pc(board[r][c])!==forColor) continue;
+    legalMoves(board,r,c,ep,castling).forEach(m=>moves.push({from:[r,c],to:m}));
+  }
+  return moves;
+}
+
+function updateCastling(piece, from, cas) {
+  const nc={w:{...cas.w},b:{...cas.b}};
+  const c=pc(piece),t=pt(piece);
+  if (t==='K'){nc[c].K=false;nc[c].Q=false;}
+  if (t==='R'){
+    const br=c==='w'?7:0;
+    if (from[0]===br){
+      if (from[1]===7) nc[c].K=false;
+      if (from[1]===0) nc[c].Q=false;
+    }
+  }
+  return nc;
+}
+
+function notation(board, from, to) {
+  const p=board[from[0]][from[1]];
+  const t=pt(p);
+  const cap=board[to[0]][to[1]]?'x':'';
+  const lbl=t==='P'?'':t;
+  const files='abcdefgh';
+  return lbl+(cap?files[from[1]]+(8-from[0]):'')+cap+files[to[1]]+(8-to[0]);
+}
+
+let board=clone(INIT);
+let turn='w', selected=null, highlights=[];
+let ep=null, castling={w:{K:true,Q:true},b:{K:true,Q:true}};
+let history=[], lastMove=null, gameOver=false;
+
+function render() {
+  const boardEl=document.getElementById('board');
+  boardEl.innerHTML='';
+  for (let r=0;r<8;r++) {
+    for (let c=0;c<8;c++) {
+      const sq=document.createElement('div');
+      sq.className='square '+((r+c)%2===0?'light':'dark');
+      if (selected && selected[0]===r && selected[1]===c) sq.classList.add('selected');
+      else if (lastMove && ((lastMove.from[0]===r&&lastMove.from[1]===c)||(lastMove.to[0]===r&&lastMove.to[1]===c)))
+        sq.classList.add((r+c)%2===0?'last-move-light':'last-move-dark');
+      if (highlights.some(([hr,hc])=>hr===r&&hc===c)) {
+        const ind=document.createElement('div');
+        ind.className=board[r][c]?'move-ring':'move-dot';
+        sq.appendChild(ind);
+      }
+      if (board[r][c]) {
+        const span=document.createElement('span');
+        span.className='piece '+(pc(board[r][c])==='w'?'white':'black');
+        span.textContent=GLYPHS[board[r][c]];
+        sq.appendChild(span);
+      }
+      sq.addEventListener('click',()=>handleClick(r,c));
+      boardEl.appendChild(sq);
+    }
+  }
+  const rl=document.getElementById('rank-labels');
+  rl.innerHTML='';
+  for (let r=0;r<8;r++) {
+    const d=document.createElement('div');
+    d.className='rank-label';
+    d.textContent=8-r;
+    rl.appendChild(d);
+  }
+  document.getElementById('turn-dot').style.background=turn==='w'?'#f0d9b5':'#1a1a1a';
+  document.getElementById('turn-text').textContent=gameOver?'Game Over':(turn==='w'?'White':'Black')+"'s turn";
+  document.getElementById('white-count').textContent=board.flat().filter(p=>pc(p)==='w').length;
+  document.getElementById('black-count').textContent=board.flat().filter(p=>pc(p)==='b').length;
+}
+
+function renderHistory() {
+  const box=document.getElementById('history-box');
+  document.getElementById('history-empty').style.display=history.length?'none':'block';
+  box.querySelectorAll('.history-row').forEach(e=>e.remove());
+  for (let i=0;i<Math.ceil(history.length/2);i++) {
+    const row=document.createElement('div');
+    row.className='history-row';
+    row.innerHTML=`<span class="h-num">${i+1}.</span><span class="h-move">${history[i*2]?.n||''}</span><span class="h-move">${history[i*2+1]?.n||''}</span>`;
+    box.appendChild(row);
+  }
+  box.scrollTop=box.scrollHeight;
+}
+
+function showStatus(msg) {
+  const b=document.getElementById('status-badge');
+  if (msg){b.textContent=msg;b.style.display='inline-block';}
+  else b.style.display='none';
+}
+
+function handleClick(r,c) {
+  if (gameOver) return;
+  const piece=board[r][c];
+  if (selected) {
+    if (highlights.some(([hr,hc])=>hr===r&&hc===c)) {
+      const n=notation(board,selected,[r,c]);
+      const nb=doMove(board,selected,[r,c],ep);
+      const nc=updateCastling(board[selected[0]][selected[1]],selected,castling);
+      let newEP=null;
+      if (pt(board[selected[0]][selected[1]])==='P'&&Math.abs(r-selected[0])===2)
+        newEP=[(r+selected[0])/2,c];
+      const nextTurn=turn==='w'?'b':'w';
+      const allMoves=allLegal(nb,nextTurn,newEP,nc);
+      const checked=inCheck(nb,nextTurn);
+      board=nb; turn=nextTurn; ep=newEP; castling=nc;
+      lastMove={from:selected,to:[r,c]};
+      history.push({n});
+      selected=null; highlights=[];
+      if (allMoves.length===0) {
+        gameOver=true;
+        const msg=checked?(turn==='w'?'Black':'White')+' wins by checkmate! 🏆':'Stalemate — Draw!';
+        showStatus(msg);
+        render(); renderHistory();
+        document.getElementById('overlay-msg').textContent=msg;
+        document.getElementById('overlay').classList.add('show');
+      } else {
+        showStatus(checked?'Check!':'');
+        render(); renderHistory();
+      }
+    } else if (piece && pc(piece)===turn) {
+      selected=[r,c];
+      highlights=legalMoves(board,r,c,ep,castling);
+      render();
+    } else {
+      selected=null; highlights=[];
+      render();
+    }
+  } else if (piece && pc(piece)===turn) {
+    selected=[r,c];
+    highlights=legalMoves(board,r,c,ep,castling);
+    render();
+  }
+}
+
+function resetGame() {
+  board=clone(INIT); turn='w'; selected=null; highlights=[];
+  ep=null; castling={w:{K:true,Q:true},b:{K:true,Q:true}};
+  history=[]; lastMove=null; gameOver=false;
+  showStatus('');
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('history-box').querySelectorAll('.history-row').forEach(e=>e.remove());
+  document.getElementById('history-empty').style.display='block';
+  render();
+}
+
+document.getElementById('new-game-btn').addEventListener('click', resetGame);
+document.getElementById('overlay-btn').addEventListener('click', resetGame);
+render();
+</script>
+</body>
+</html>
